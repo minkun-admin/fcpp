@@ -425,9 +425,10 @@ label.fl { display: block; margin-bottom: 0.25rem; font-size: 0.82rem; font-weig
 :root { --thumb: #C2410C; --teamA: #FFD43B; --teamA-bg: #FFF1B8; --teamB: #FF8A2A; --on-teamB: #2B1300; --teamB-bg: #FFE2CB; --teamB-ink: #B24400; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --thumb: #E2581F; } }
 :root[data-theme="dark"] { --thumb: #E2581F; }
-:root { --cmp-a: #2E8B57; --cmp-b: #D9631E; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cmp-a: #52C17F; --cmp-b: #F59A5B; } }
-:root[data-theme="dark"] { --cmp-a: #52C17F; --cmp-b: #F59A5B; }
+:root { --cmp-a: #2E8B57; --cmp-b: #D9631E; --vs-red: #D92D20; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cmp-a: #52C17F; --cmp-b: #F59A5B; --vs-red: #FF6B5E; } }
+:root[data-theme="dark"] { --cmp-a: #52C17F; --cmp-b: #F59A5B; --vs-red: #FF6B5E; }
+.vsr { color: var(--vs-red); font-weight: 900; letter-spacing: 0.02em; }
 .cmp { margin: 0 0 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .cmp-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; background: none; border: 0; font: inherit; font-weight: 800; color: var(--ink); text-align: left; cursor: pointer; }
 .cmp-hint { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
@@ -1004,7 +1005,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
     var st = cmpStats(R), A = st.by[CMP.a], B = st.by[CMP.b];
     if (CMP.a && !A) CMP.a = "";
     if (CMP.b && !B) CMP.b = "";
-    var head = '<button class="cmp-head" type="button" data-act="cmp-toggle" aria-expanded="' + CMP.open + '"><span>🆚 선수 비교</span><span class="cmp-hint">' +
+    var head = '<button class="cmp-head" type="button" data-act="cmp-toggle" aria-expanded="' + CMP.open + '"><span><span class="vsr">VS</span> 선수 비교</span><span class="cmp-hint">' +
       (CMP.open ? "접기" : "두 사람을 골라 비교해 보세요") + "</span></button>";
     if (!CMP.open) return '<div class="cmp">' + head + "</div>";
     function slot(k, p) {
@@ -1093,7 +1094,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
       }
       return '<details class="rec" data-id="' + esc(r.id) + '"' + (openIds[r.id] ? " open" : "") + '><summary><span class="rk">' + r.rank +
         '</span><span class="who"><span class="nm">' + esc(r.name) + streakHtml(r.id) + '</span><span class="sub">' + sub + '</span></span><span class="minis">' + minis +
-        '</span></summary><div class="rec-body"><div><button class="btn cmp-from" type="button" data-act="cmp-from" data-id="' + esc(r.id) + '">🆚 이 선수와 비교</button></div>' + body + "</div></details>";
+        '</span></summary><div class="rec-body"><div><button class="btn cmp-from" type="button" data-act="cmp-from" data-id="' + esc(r.id) + '"><span class="vsr">VS</span> 이 선수와 비교</button></div>' + body + "</div></details>";
     }).join("") + "</div>";
   }
 
