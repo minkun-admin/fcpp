@@ -471,6 +471,7 @@ label.fl { display: block; margin-bottom: 0.25rem; font-size: 0.82rem; font-weig
 .vhead { display: flex; flex-direction: column; gap: 0.15rem; margin: 0.2rem 0 0.7rem; }
 .vhead b { font-size: 1.1rem; }
 .vhead span { font-size: 1rem; font-weight: 700; color: var(--ink); line-height: 1.45; }
+.vkakao { margin: 0 0 0.8rem; padding: 0.6rem 0.75rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 0.9rem; line-height: 1.5; }
 .vgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0.8rem 0; }
 .vopt { min-height: 48px; padding: 0.4rem 0.6rem; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
 .vopt[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: transparent; }
@@ -1371,12 +1372,16 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
       var u = await ensureUser();
       var snap = await S.db.doc("polls/" + p.id + "/ballots/" + u.uid).get();
       var bd = snap.exists ? (snap.data() || {}) : null;
-      st.mine[p.id] = bd ? { choice: bd.choice || "?", praise: Array.isArray(bd.praise) ? bd.praise : [] } : "";
+      st.mine[p.id] = bd ? { choice: bd.choice || "?", praise: Array.isArray(bd.praise) ? bd.praise : [] } : (votedLocal(p) ? { choice: "", praise: [], local: true } : "");
       delete st.mineErr[p.id];
     } catch (e) { st.mineErr[p.id] = (e && e.code) || "net"; }
     st.mineBusy = false; renderVote(); renderRank(); renderMatches();
   }
   function resKey(p) { return p.id + ":" + (p.createdAt || 0); }
+  function votedLocal(p) { try { return (JSON.parse(localStorage.getItem("fcpp-voted-v1") || "{}") || {})[resKey(p)] === 1; } catch (e) { return false; } }
+  function markVotedLocal(p) {
+    try { var o = JSON.parse(localStorage.getItem("fcpp-voted-v1") || "{}") || {}; o[resKey(p)] = 1; localStorage.setItem("fcpp-voted-v1", JSON.stringify(o)); } catch (e) {}
+  }
   function readCache() { try { return JSON.parse(localStorage.getItem("fcpp-res-v1") || "{}") || {}; } catch (e) { return {}; } }
   function writeCache(c) { try { localStorage.setItem("fcpp-res-v1", JSON.stringify(c)); } catch (e) {} }
   function resOf(pollId) {
@@ -1532,6 +1537,9 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
     var head = '<div class="vhead"><b>🗳️ ' + esc(fmtDate(p.date)) + " MOM 투표</b><span>" +
       (open ? "마감 " + esc(fmtWhen(end)) + "<br>" + leftText(end) + " · " + progText(p) : allVoted(p) ? "전원 투표 완료로 마감됐어요" : "마감됐어요") + "</span></div>";
 
+    if (open && /KAKAOTALK/i.test(navigator.userAgent)) {
+      head += '<p class="vkakao">⚠️ 카카오톡 안에서 열면 투표 기록이 사라질 수 있어요. 화면 메뉴에서 <b>다른 브라우저로 열기</b>(Chrome·Safari)로 열어 주세요.</p>';
+    }
     if (open) {
       var mine = st.mine[p.id];
       if (st.mineErr[p.id]) {
@@ -1548,6 +1556,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
         return;
       }
       if (mine) {
+        if (mine.local) { box.innerHTML = head + '<div class="empty"><b>✅ 투표했어요</b>이 기기에서 투표한 기록이 있어요.<br>' + esc(fmtWhen(end)) + "에 마감되거나, 참석자 전원이 투표하면 바로 결과가 공개돼요.</div>"; return; }
         box.innerHTML = head + '<div class="empty"><b>✅ 투표했어요</b>내 MOM: ' + esc(candName(p, mine.choice)) + (mine.praise.length ? "<br>내 칭찬: " + mine.praise.map(function (id) { return esc(candName(p, id)); }).join(", ") : "") + "<br>" + esc(fmtWhen(end)) + "에 마감되거나, 참석자 전원이 투표하면 바로 결과가 공개돼요.</div>";
         return;
       }
@@ -1647,7 +1656,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
       b.set(fs.doc("polls/" + p.id + "/ballots/" + u.uid), { choice: choice, praise: praise });
       b.update(fs.doc("polls/" + p.id), { votes: firebase.firestore.FieldValue.increment(1) });
       await withTimeout(b.commit());
-      st.mine[p.id] = { choice: choice, praise: praise }; delete st.mineErr[p.id];
+      st.mine[p.id] = { choice: choice, praise: praise }; delete st.mineErr[p.id]; markVotedLocal(p);
       toast("투표했어요");
     } catch (e) {
       var c = e && e.code;
