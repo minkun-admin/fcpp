@@ -1046,8 +1046,6 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
       else if (o === "L") out += '<rect x="' + x + '" y="' + mid + '" width="' + bw + '" height="34" rx="3" fill="var(--loss)"/>';
       else if (o === "D") out += '<rect x="' + x + '" y="' + (mid - 7) + '" width="' + bw + '" height="7" rx="2" fill="var(--draw)"/>';
       else out += '<circle cx="' + cx + '" cy="' + mid + '" r="2.5" fill="var(--draw-bg)"/>';
-      var t = (i + 1) + "번째 경기 · " + fmtDate(m.date) + " · " + (o === "W" ? "승" : o === "L" ? "패" : o === "D" ? "무" : "결석");
-      out += '<rect x="' + (x - 2) + '" y="0" width="' + (bw + 4) + '" height="' + H + '" fill="transparent" data-act="wave-tip" data-txt="' + esc(t) + '"/>';
       if ((n - 1 - i) % step === 0 && (i === n - 1 || n - 1 - i >= step)) lab += '<span style="left:' + ((i === n - 1 ? x + bw : i === 0 ? x : cx) / W * 100).toFixed(2) + '%;transform:translateX(' + (i === n - 1 ? "-100%" : i === 0 ? "0" : "-50%") + ')">' + esc(m.date.slice(5).replace("-", "/")) + "</span>";
       if (o) { cnt[o]++; if (o === "W") { run++; if (run > best) best = run; } else run = 0; }
     });
@@ -1057,7 +1055,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
     return '<div class="wave"><h3>승패 파도</h3><div class="wave-sc"><svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="경기별 승패">' +
       '<line x1="0" x2="' + W + '" y1="' + mid + '" y2="' + mid + '" stroke="var(--line)"/>' + out + '</svg><div class="wave-lb">' + lab + '</div></div>' +
       '<p class="wave-leg">위 = 승 · 아래 = 패 · 얇은 막대 = 무 · 점 = 결석</p>' +
-      '<p class="wave-info">출석 ' + a + "회 · 최장 " + best + "연승" + (cur > 1 ? " · 지금 " + cur + "연승 중" : "") + " (막대를 누르면 날짜가 나와요)</p></div>";
+      '<p class="wave-info">출석 ' + a + "회 · 최장 " + best + "연승" + (cur > 1 ? " · 지금 " + cur + "연승 중" : "") + "</p></div>";
   }
   function renderRecords() {
     var box = $("#recBody"), note = $("#recNote");
@@ -2514,9 +2512,6 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
     else if (act === "cmp-toggle") { CMP.open = !CMP.open; renderRecords(); }
     else if (act === "cmp-slot") { CMP.target = btn.dataset.k === "b" ? "b" : "a"; renderRecords(); }
     else if (act === "cmp-pick") { cmpPick(btn.dataset.id); renderRecords(); }
-    else if (act === "wave-tip") {
-      var wi = btn.closest(".wave"); wi = wi && wi.querySelector(".wave-info"); if (wi) wi.textContent = btn.dataset.txt || "";
-    }
     else if (act === "vote-retry") { S.vote.mineLast = {}; S.vote.mineErr = {}; S.vote.resLast = {}; S.vote.resErr = {}; renderVote(); }
     else if (act === "toggle-active") {
       var m = S.members.filter(function (x) { return x.id === btn.dataset.id; })[0]; if (!m) return;
