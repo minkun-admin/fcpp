@@ -1447,7 +1447,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
   function thumbHtml(pollId, memberId) {
     var n = praiseOf(pollId, memberId), k = isMom(pollId, memberId);
     if (!n && !k) return "";
-    return '<span class="thumb' + '" title="' + (k ? "MOM " : "") + (n ? "칭찬 " + n : "") + '">(' + (k ? crownIcon() : "") + (k && n ? '<span class="tsep">,&nbsp;</span>' : "") + (n ? thumbIcon() + (n > 1 ? n : "") : "") + ")</span>";
+    return '<span class="thumb' + '" title="' + (k ? "MOM " : "") + (n ? "칭찬 " + n : "") + '">(' + (k ? crownIcon() : "") + (k && n ? '<span class="tsep">,&nbsp;</span>' : "") + (n ? thumbIcon() + n : "") + ")</span>";
   }
   function matchCntText(m) {
     if (m.outcomes) return "참석 " + Object.keys(m.outcomes).filter(function (k) { return m.outcomes[k] === "W" || m.outcomes[k] === "D" || m.outcomes[k] === "L"; }).length + "명";
