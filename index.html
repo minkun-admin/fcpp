@@ -1261,7 +1261,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
   function highlightText(date) {
     var ls = [];
     try { ls = highlightLines(date); } catch (e) { ls = []; }
-    return ls.length ? "📣 오늘의 기록\n" + ls.join("\n") + "\n\n" : "";
+    return ls.length ? "<📣 오늘의 기록>\n" + ls.join("\n") + "\n\n" : "";
   }
   function matchSummary(m) {
     var w = 0, l = 0, d = 0, att = 0, tw = {};
