@@ -1294,7 +1294,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
     });
     return "⚽ " + (S.rules.name || DEFAULT_RULES.name) + " " + fmtDate(last.date) + " 결과\n" +
       sm.line + " · " + sm.att + "명 참석\n\n" +
-      "🏆 승점 순위 TOP 7\n" + top.join("\n") + "\n\n" + highlightText(last.date) +
+      "<🏆 승점 순위 TOP 7>\n" + top.join("\n") + "\n\n" + highlightText(last.date) +
       "📱 전체 기록 보기\n" + siteUrl();
   }
   function syncShare() {
