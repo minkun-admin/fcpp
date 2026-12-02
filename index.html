@@ -1290,7 +1290,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
     var top = c.rows.slice(0, 7).map(function (r) {
       if (prevPts === null || r.pts !== prevPts) lv++;
       prevPts = r.pts;
-      return (lv <= 3 ? medals[lv - 1] : String(lv)) + " " + r.name + " " + fmtN(r.pts) + "점";
+      return (lv <= 3 ? medals[lv - 1] : lv + "위") + " " + r.name + " " + fmtN(r.pts) + "점";
     });
     return "⚽ " + (S.rules.name || DEFAULT_RULES.name) + " " + fmtDate(last.date) + " 결과\n" +
       sm.line + " · " + sm.att + "명 참석\n\n" +
