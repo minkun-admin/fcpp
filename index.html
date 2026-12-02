@@ -1055,7 +1055,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
     return '<div class="wave"><h3>승패 파도</h3><div class="wave-sc"><svg viewBox="0 0 ' + W + " " + H + '" preserveAspectRatio="none" role="img" aria-label="경기별 승패">' +
       '<line x1="0" x2="' + W + '" y1="' + mid + '" y2="' + mid + '" stroke="var(--line)"/>' + out + '</svg><div class="wave-lb">' + lab + '</div></div>' +
       '<p class="wave-leg">위 = 승 · 아래 = 패 · 얇은 막대 = 무 · 점 = 결석</p>' +
-      '<p class="wave-info">출석 ' + a + "회 · 최장 " + best + "연승" + (cur > 1 ? " · 지금 " + cur + "연승 중" : "") + "</p></div>";
+      "</div>";
   }
   function renderRecords() {
     var box = $("#recBody"), note = $("#recNote");
