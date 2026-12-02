@@ -425,6 +425,37 @@ label.fl { display: block; margin-bottom: 0.25rem; font-size: 0.82rem; font-weig
 :root { --thumb: #C2410C; --teamA: #FFD43B; --teamA-bg: #FFF1B8; --teamB: #FF8A2A; --on-teamB: #2B1300; --teamB-bg: #FFE2CB; --teamB-ink: #B24400; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --thumb: #E2581F; } }
 :root[data-theme="dark"] { --thumb: #E2581F; }
+:root { --cmp-a: #2E8B57; --cmp-b: #D9631E; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cmp-a: #52C17F; --cmp-b: #F59A5B; } }
+:root[data-theme="dark"] { --cmp-a: #52C17F; --cmp-b: #F59A5B; }
+.cmp { margin: 0 0 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.cmp-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding: 0.85rem 1rem; background: none; border: 0; font: inherit; font-weight: 800; color: var(--ink); text-align: left; cursor: pointer; }
+.cmp-hint { font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+.cmp-body { display: grid; gap: 0.7rem; padding: 0 1rem 1rem; }
+.cmp-slots { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 0.5rem; align-items: center; }
+.cmp-vs { font-weight: 800; color: var(--muted); font-size: 0.85rem; }
+.cmp-slot { min-height: 46px; padding: 0 0.5rem; border-radius: 10px; border: 2px dashed var(--line); background: var(--surface); font: inherit; font-weight: 800; color: var(--muted); }
+.cmp-slot.filled.a { border-style: solid; border-color: var(--cmp-a); color: var(--cmp-a); }
+.cmp-slot.filled.b { border-style: solid; border-color: var(--cmp-b); color: var(--cmp-b); }
+.cmp-slot.on { box-shadow: 0 0 0 3px var(--line); }
+.cmp-help { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.cmp-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.cmp-chip { min-height: 38px; padding: 0 0.8rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-2); font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; }
+.cmp-chip.a { background: var(--cmp-a); border-color: var(--cmp-a); color: #fff; }
+.cmp-chip.b { background: var(--cmp-b); border-color: var(--cmp-b); color: #fff; }
+.rd { width: 100%; height: auto; display: block; }
+.rd-grid { fill: none; stroke: var(--line); stroke-width: 1; }
+.rd-a { fill: var(--cmp-a); fill-opacity: 0.25; stroke: var(--cmp-a); stroke-width: 2.5; stroke-linejoin: round; }
+.rd-b { fill: var(--cmp-b); fill-opacity: 0.25; stroke: var(--cmp-b); stroke-width: 2.5; stroke-linejoin: round; }
+.rd-lab { font-size: 13px; font-weight: 700; fill: var(--ink); }
+.cmp-tbl { display: grid; grid-template-columns: minmax(0, 1fr) 4.2rem minmax(0, 1fr); row-gap: 0.35rem; text-align: center; font-size: 0.92rem; }
+.cmp-tbl .k { color: var(--muted); }
+.cmp-tbl .a { color: var(--cmp-a); font-weight: 800; }
+.cmp-tbl .b { color: var(--cmp-b); font-weight: 800; }
+.cmp-tbl small { font-weight: 500; color: var(--muted); }
+.cmp-tbl svg { vertical-align: -0.2em; }
+.cmp-from { min-height: 36px; font-size: 0.85rem; }
+
 .thumb { display: inline-flex; align-items: center; gap: 0.12em; margin-left: 0.1em; font-size: 0.85em; font-weight: 800; color: var(--thumb); white-space: nowrap; vertical-align: middle; }
 .thumb .ti { width: 1.1em; height: 1.1em; vertical-align: 0; }
 .ci { width: 1.3em; height: 1.3em; fill: #FFC21A; stroke: #C98A00; stroke-width: 0.9; stroke-linejoin: round; vertical-align: -0.28em; }
@@ -928,6 +959,76 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
     });
     return { rows: c.rows, st: st, total: c.ms.length, used: used, awayN: awayN };
   }
+  /* ---------- 선수 비교 (오각형 레이더) ---------- */
+  var CMP = { open: false, a: "", b: "", target: "a" };
+  function longestWin(id) {
+    var best = 0, n = 0;
+    sortedMatches().forEach(function (m) {
+      var o = outcome(m, id); if (!o) return;
+      if (o === "W") { n++; if (n > best) best = n; } else n = 0;
+    });
+    return best;
+  }
+  function cmpStats(R) {
+    var by = {}, mx = { streak: 0, mom: 0, praise: 0 };
+    R.rows.forEach(function (r) {
+      var o = { id: r.id, name: r.name, g: r.att, w: r.w, winPct: pct(r.w, r.att), attPct: pct(r.att, R.total), streak: longestWin(r.id),
+        mom: typeof momTotal === "function" ? momTotal(r.id, false) : 0, praise: typeof praiseTotal === "function" ? praiseTotal(r.id, false) : 0 };
+      mx.streak = Math.max(mx.streak, o.streak); mx.mom = Math.max(mx.mom, o.mom); mx.praise = Math.max(mx.praise, o.praise);
+      by[r.id] = o;
+    });
+    return { by: by, mx: mx, total: R.total };
+  }
+  function cmpRadar(A, B, st) {
+    var labels = ["승률", "출석", "연승", "MOM", "칭찬"], cx = 179, cy = 138, Rr = 96;
+    function vals(p) {
+      return [p.winPct / 100, p.attPct / 100, st.mx.streak ? p.streak / st.mx.streak : 0, st.mx.mom ? p.mom / st.mx.mom : 0, st.mx.praise ? p.praise / st.mx.praise : 0];
+    }
+    function pt(v, i) { var a = -Math.PI / 2 + 2 * Math.PI * i / 5; return [cx + Rr * v * Math.cos(a), cy + Rr * v * Math.sin(a)]; }
+    function poly(v) { return v.map(function (x, i) { var q = pt(x, i); return q[0].toFixed(1) + "," + q[1].toFixed(1); }).join(" "); }
+    var grid = [0.25, 0.5, 0.75, 1].map(function (l) { return '<polygon class="rd-grid" points="' + poly([l, l, l, l, l]) + '"/>'; }).join("") +
+      labels.map(function (_, i) { var q = pt(1, i); return '<line class="rd-grid" x1="' + cx + '" y1="' + cy + '" x2="' + q[0].toFixed(1) + '" y2="' + q[1].toFixed(1) + '"/>'; }).join("");
+    var txt = labels.map(function (t, i) { var q = pt(1.2, i); return '<text class="rd-lab" x="' + q[0].toFixed(1) + '" y="' + (q[1] + 4).toFixed(1) + '" text-anchor="middle">' + t + "</text>"; }).join("");
+    var svg = '<svg class="rd" viewBox="0 0 358 270" role="img" aria-label="' + esc(A.name) + "와 " + esc(B.name) + ' 비교 오각형">' + grid +
+      '<polygon class="rd-a" points="' + poly(vals(A)) + '"/><polygon class="rd-b" points="' + poly(vals(B)) + '"/>' + txt + "</svg>";
+    function row(k, f) { return '<span class="a">' + f(A) + '</span><span class="k">' + k + '</span><span class="b">' + f(B) + "</span>"; }
+    var tbl = '<div class="cmp-tbl"><b class="a">' + esc(A.name) + '</b><span></span><b class="b">' + esc(B.name) + "</b>" +
+      row("승률", function (p) { return p.g ? p.winPct + "% <small>(" + p.w + "/" + p.g + ")</small>" : "–"; }) +
+      row("출석", function (p) { return p.g + "/" + st.total; }) +
+      row("최장 연승", function (p) { return p.streak + "연승"; }) +
+      row("MOM", function (p) { return crownIcon() + " " + p.mom; }) +
+      row("칭찬", function (p) { return thumbIcon() + " " + p.praise; }) + "</div>";
+    return svg + tbl + '<p class="note">승률·출석은 실제 %이고, 연승·MOM·칭찬은 클럽에서 가장 높은 기록을 100으로 본 비율이에요. 평풋(자체전)만 반영돼요.</p>';
+  }
+  function cmpHtml(R) {
+    var st = cmpStats(R), A = st.by[CMP.a], B = st.by[CMP.b];
+    if (CMP.a && !A) CMP.a = "";
+    if (CMP.b && !B) CMP.b = "";
+    var head = '<button class="cmp-head" type="button" data-act="cmp-toggle" aria-expanded="' + CMP.open + '"><span>🆚 선수 비교</span><span class="cmp-hint">' +
+      (CMP.open ? "접기" : "두 사람을 골라 비교해 보세요") + "</span></button>";
+    if (!CMP.open) return '<div class="cmp">' + head + "</div>";
+    function slot(k, p) {
+      return '<button class="cmp-slot ' + k + (p ? " filled" : "") + (CMP.target === k ? " on" : "") + '" type="button" data-act="cmp-slot" data-k="' + k + '">' +
+        (p ? esc(p.name) : (k === "a" ? "선수 1 고르기" : "선수 2 고르기")) + "</button>";
+    }
+    var chips = R.rows.slice().sort(byName).map(function (r) {
+      var cls = r.id === CMP.a ? " a" : r.id === CMP.b ? " b" : "";
+      return '<button class="cmp-chip' + cls + '" type="button" data-act="cmp-pick" data-id="' + esc(r.id) + '" aria-pressed="' + (cls ? "true" : "false") + '">' + esc(r.name) + "</button>";
+    }).join("");
+    var body = '<div class="cmp-slots">' + slot("a", A) + '<span class="cmp-vs">VS</span>' + slot("b", B) + '</div>' +
+      '<p class="cmp-help">' + (A && B ? "다시 고르려면 칸이나 이름을 눌러 주세요" : CMP.target === "a" ? "선수 1을 골라 주세요" : "선수 2를 골라 주세요") + '</p><div class="cmp-chips">' + chips + "</div>" +
+      (A && B ? cmpRadar(A, B, st) : '<p class="rec-empty">두 사람을 모두 고르면 비교가 나와요.</p>');
+    return '<div class="cmp open">' + head + '<div class="cmp-body">' + body + "</div></div>";
+  }
+  function cmpPick(id) {
+    if (CMP.a === id) CMP.a = ""; else if (CMP.b === id) CMP.b = "";
+    else {
+      CMP[CMP.target] = id;
+      var other = CMP.target === "a" ? "b" : "a";
+      if (CMP[other] === id) CMP[other] = "";
+    }
+    CMP.target = !CMP.a ? "a" : !CMP.b ? "b" : CMP.target;
+  }
   function renderRecords() {
     var box = $("#recBody"), note = $("#recNote");
     if (S.noDb) { box.innerHTML = ""; return; }
@@ -950,7 +1051,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
     var nameOf = {}; S.members.forEach(function (m) { nameOf[m.id] = m.name; });
     var UN = { A: "노랑", B: "주황" };
 
-    box.innerHTML = '<div class="recs">' + R.rows.map(function (r) {
+    box.innerHTML = cmpHtml(R) + '<div class="recs">' + R.rows.map(function (r) {
       var s = R.st[r.id], a = s.uni.A, b = s.uni.B, pa = pct(a.w, a.g), pb = pct(b.w, b.g);
       var best = a.g && b.g ? (pa > pb ? "A" : pb > pa ? "B" : "") : "";
       var mates = Object.keys(s.mates).map(function (id) {
@@ -992,7 +1093,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
       }
       return '<details class="rec" data-id="' + esc(r.id) + '"' + (openIds[r.id] ? " open" : "") + '><summary><span class="rk">' + r.rank +
         '</span><span class="who"><span class="nm">' + esc(r.name) + streakHtml(r.id) + '</span><span class="sub">' + sub + '</span></span><span class="minis">' + minis +
-        '</span></summary><div class="rec-body">' + body + "</div></details>";
+        '</span></summary><div class="rec-body"><div><button class="btn cmp-from" type="button" data-act="cmp-from" data-id="' + esc(r.id) + '">🆚 이 선수와 비교</button></div>' + body + "</div></details>";
     }).join("") + "</div>";
   }
 
@@ -2380,6 +2481,13 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
     else if (act === "vote-close") { if (confirmed(btn)) closePoll(); }
     else if (act === "vote-del") { if (confirmed(btn)) deletePoll(); }
     else if (act === "vote-share") copyVoteShare();
+    else if (act === "cmp-toggle") { CMP.open = !CMP.open; renderRecords(); }
+    else if (act === "cmp-slot") { CMP.target = btn.dataset.k === "b" ? "b" : "a"; renderRecords(); }
+    else if (act === "cmp-pick") { cmpPick(btn.dataset.id); renderRecords(); }
+    else if (act === "cmp-from") {
+      CMP.open = true; CMP.a = btn.dataset.id; CMP.b = ""; CMP.target = "b"; renderRecords();
+      var ce = $("#recBody .cmp"); if (ce && ce.scrollIntoView) ce.scrollIntoView({ block: "start", behavior: "smooth" });
+    }
     else if (act === "vote-retry") { S.vote.mineLast = {}; S.vote.mineErr = {}; S.vote.resLast = {}; S.vote.resErr = {}; renderVote(); }
     else if (act === "toggle-active") {
       var m = S.members.filter(function (x) { return x.id === btn.dataset.id; })[0]; if (!m) return;
