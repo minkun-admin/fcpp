@@ -456,9 +456,8 @@ label.fl { display: block; margin-bottom: 0.25rem; font-size: 0.82rem; font-weig
 .cmp-tbl small { font-weight: 500; color: var(--muted); }
 .cmp-tbl svg { vertical-align: -0.2em; }
 .wave h3 { margin: 0 0 6px; }
-.wave-sc { overflow-x: auto; direction: rtl; padding-bottom: 2px; }
-.wave-sc svg { display: block; direction: ltr; }
-.wave-sc .wt { font-size: 9px; fill: var(--muted); }
+.wave-sc svg { display: block; width: 100%; height: auto; }
+.wave-sc .wt { font-size: 11px; fill: var(--muted); }
 .wave-info { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
 .wave-leg { font-size: 0.75rem; color: var(--muted); }
 
@@ -1038,23 +1037,23 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
   /* 승패 파도: 경기마다 승=위, 패=아래, 무=얇은 막대, 결석=점 */
   function waveHtml(id) {
     var ms = sortedMatches(); if (!ms.length) return "";
-    var bw = 14, gap = 4, H = 120, mid = 60, n = ms.length, W = Math.max(n * (bw + gap) + 8, 280), x0 = W - n * (bw + gap) - 4;
+    var n = ms.length, W = 360, H = 120, mid = 60, gap = n > 30 ? 2 : 4, bw = Math.min(40, (W - (n - 1) * gap) / n), x0 = (W - (n * bw + (n - 1) * gap)) / 2, step = Math.max(1, Math.ceil(44 / (bw + gap)));
     var out = "", cnt = { W: 0, D: 0, L: 0 }, run = 0, best = 0, cur = 0;
     ms.forEach(function (m, i) {
-      var o = outcome(m, id), x = x0 + i * (bw + gap), cx = x + bw / 2;
+      var o = outcome(m, id), x = +(x0 + i * (bw + gap)).toFixed(2), cx = +(x + bw / 2).toFixed(2);
       if (o === "W") out += '<rect x="' + x + '" y="' + (mid - 46) + '" width="' + bw + '" height="46" rx="3" fill="var(--win)"/>';
       else if (o === "L") out += '<rect x="' + x + '" y="' + mid + '" width="' + bw + '" height="46" rx="3" fill="var(--loss)"/>';
       else if (o === "D") out += '<rect x="' + x + '" y="' + (mid - 7) + '" width="' + bw + '" height="7" rx="2" fill="var(--draw)"/>';
       else out += '<circle cx="' + cx + '" cy="' + mid + '" r="2.5" fill="var(--draw-bg)"/>';
       var t = (i + 1) + "번째 경기 · " + fmtDate(m.date) + " · " + (o === "W" ? "승" : o === "L" ? "패" : o === "D" ? "무" : "결석");
       out += '<rect x="' + (x - 2) + '" y="0" width="' + (bw + 4) + '" height="' + H + '" fill="transparent" data-act="wave-tip" data-txt="' + esc(t) + '"/>';
-      if (i === 0 || i === n - 1 || (n - 1 - i) % 4 === 0) out += '<text class="wt" x="' + cx + '" y="' + (H + 10) + '" text-anchor="middle">' + esc(m.date.slice(5).replace("-", "/")) + "</text>";
+      if ((n - 1 - i) % step === 0 && (i === n - 1 || n - 1 - i >= step)) out += '<text class="wt" x="' + (i === n - 1 ? +(x + bw).toFixed(2) : i === 0 ? x : cx) + '" y="' + (H + 12) + '" text-anchor="' + (i === n - 1 ? "end" : i === 0 ? "start" : "middle") + '">' + esc(m.date.slice(5).replace("-", "/")) + "</text>";
       if (o) { cnt[o]++; if (o === "W") { run++; if (run > best) best = run; } else run = 0; }
     });
     for (var j = n - 1; j >= 0; j--) { var oj = outcome(ms[j], id); if (oj === "W") cur++; else if (oj) break; }
     var a = cnt.W + cnt.D + cnt.L;
     if (!a) return "";
-    return '<div class="wave"><h3>승패 파도</h3><div class="wave-sc"><svg width="' + W + '" height="' + (H + 14) + '" viewBox="0 0 ' + W + " " + (H + 14) + '" role="img" aria-label="경기별 승패">' +
+    return '<div class="wave"><h3>승패 파도</h3><div class="wave-sc"><svg viewBox="0 0 ' + W + " " + (H + 16) + '" role="img" aria-label="경기별 승패">' +
       '<line x1="0" x2="' + W + '" y1="' + mid + '" y2="' + mid + '" stroke="var(--line)"/>' + out + '</svg></div>' +
       '<p class="wave-leg">위 = 승 · 아래 = 패 · 얇은 막대 = 무 · 점 = 결석</p>' +
       '<p class="wave-info">출석 ' + a + "회 · 최장 " + best + "연승" + (cur > 1 ? " · 지금 " + cur + "연승 중" : "") + " (막대를 누르면 날짜가 나와요)</p></div>";
