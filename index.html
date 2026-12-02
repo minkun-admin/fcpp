@@ -419,6 +419,7 @@ label.fl { display: block; margin-bottom: 0.25rem; font-size: 0.82rem; font-weig
 .side.B .tag { background: var(--teamB); color: var(--on-teamB); }
 .side { gap: 0.5rem; }
 .thumb { white-space: nowrap; }
+.thumb .tsep { color: var(--muted); font-weight: 500; }
 .vchip { padding: 0.3rem 0.65rem; border-radius: 99px; background: var(--teamA-bg); color: var(--teamA-ink); font-weight: 700; font-size: 0.9rem; }
 .ti { width: 1em; height: 1em; fill: currentColor; vertical-align: -0.14em; }
 :root { --thumb: #C2410C; --teamA: #FFD43B; --teamA-bg: #FFF1B8; --teamB: #FF8A2A; --on-teamB: #2B1300; --teamB-bg: #FFE2CB; --teamB-ink: #B24400; }
@@ -1446,7 +1447,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
   function thumbHtml(pollId, memberId) {
     var n = praiseOf(pollId, memberId), k = isMom(pollId, memberId);
     if (!n && !k) return "";
-    return '<span class="thumb' + '" title="' + (k ? "MOM " : "") + (n ? "칭찬 " + n : "") + '">(' + (k ? crownIcon() : "") + (n ? thumbIcon() + (n > 1 ? n : "") : "") + ")</span>";
+    return '<span class="thumb' + '" title="' + (k ? "MOM " : "") + (n ? "칭찬 " + n : "") + '">(' + (k ? crownIcon() : "") + (k && n ? '<span class="tsep">,&nbsp;</span>' : "") + (n ? thumbIcon() + (n > 1 ? n : "") : "") + ")</span>";
   }
   function matchCntText(m) {
     if (m.outcomes) return "참석 " + Object.keys(m.outcomes).filter(function (k) { return m.outcomes[k] === "W" || m.outcomes[k] === "D" || m.outcomes[k] === "L"; }).length + "명";
