@@ -719,8 +719,8 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
     if (m.result === "D") return "D";
     return m.result === t ? "W" : "L";
   }
-  function compute() {
-    var ms = sortedMatches(), R = S.rules;
+  function compute(only) {
+    var ms = only || sortedMatches(), R = S.rules;
     var rows = S.members.map(function (mb) {
       var w = 0, d = 0, l = 0, pts = 0, form = [], ft = [];
       ms.forEach(function (m) {
@@ -1165,6 +1165,97 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
 
   /* ---------- 카톡 공유 글 ---------- */
   function siteUrl() { return /^https?:/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, "") : SITE_URL; }
+  /* 경기 직후 "오늘의 기록": 1위 등극 · 순위 상승 · 연패 탈출 · 첫 승 · 오랜만 출석 · 같은 팀 연승 */
+  function highlightLines(date) {
+    var all = sortedMatches(), idx = -1;
+    all.forEach(function (m, i) { if (m.date === date) idx = i; });
+    if (idx < 1) return [];
+    var cur = all[idx], before = all.slice(0, idx), upto = all.slice(0, idx + 1);
+    var attended = S.members.filter(function (x) { return outcome(cur, x.id); }).sort(byName);
+    var nowC = compute(upto), preC = compute(before);
+    var nowRank = {}, preRank = {}, preAtt = {};
+    nowC.rows.forEach(function (r) { nowRank[r.id] = r.rank; });
+    preC.rows.forEach(function (r) { preRank[r.id] = r.rank; preAtt[r.id] = r.att; });
+    var out = [];
+    // 1) 승점 1위 등극
+    var tops = nowC.rows.filter(function (r) { return r.rank === 1; });
+    tops.forEach(function (r) {
+      if (preAtt[r.id] > 0 && preRank[r.id] !== 1) out.push("👑 " + r.name + " 승점 " + (tops.length > 1 ? "공동 " : "") + "1위 등극");
+    });
+    // 2) 순위 2계단 이상 상승 (큰 순서로 최대 3명)
+    var rises = [];
+    attended.forEach(function (x) {
+      var a = preRank[x.id], b = nowRank[x.id];
+      if (!preAtt[x.id] || !a || !b || b === 1) return;
+      if (a - b >= 2) rises.push({ name: x.name, a: a, b: b });
+    });
+    rises.sort(function (p, q) { return (q.a - q.b) - (p.a - p.b) || byName(p, q); });
+    rises.slice(0, 3).forEach(function (r) { out.push("📈 " + r.name + " " + r.a + "위 → " + r.b + "위 상승"); });
+    // 3) 3연패 이상에서 탈출 (이번 경기가 패가 아님)
+    attended.forEach(function (x) {
+      if (outcome(cur, x.id) === "L") return;
+      var n = 0;
+      for (var i = before.length - 1; i >= 0; i--) { var q = outcome(before[i], x.id); if (!q) continue; if (q === "L") n++; else break; }
+      if (n >= 3) out.push("💪 " + x.name + " " + n + "연패 탈출");
+    });
+    // 4) 첫 승
+    attended.forEach(function (x) {
+      if (outcome(cur, x.id) !== "W") return;
+      if (!before.some(function (m) { return outcome(m, x.id) === "W"; })) out.push("🎉 " + x.name + " 첫 승");
+    });
+    // 5) 4주 이상 만에 출석
+    attended.forEach(function (x) {
+      var last = null;
+      for (var i = before.length - 1; i >= 0; i--) { if (outcome(before[i], x.id)) { last = before[i].date; break; } }
+      if (!last) return;
+      var wk = Math.round((parseDate(date) - parseDate(last)) / 604800000);
+      if (wk >= 4) out.push("🙌 " + x.name + " " + wk + "주 만에 출석");
+    });
+    // 6) 같은 팀으로 3연승 이상 (함께 뛴 경기 기준)
+    if (cur.teams) {
+      var winners = attended.filter(function (x) { return outcome(cur, x.id) === "W" && (cur.teams[x.id] === "A" || cur.teams[x.id] === "B"); });
+      var pn = {};
+      for (var i = 0; i < winners.length; i++) for (var j = i + 1; j < winners.length; j++) {
+        var a = winners[i], b = winners[j];
+        if (cur.teams[a.id] !== cur.teams[b.id]) continue;
+        var n = 1;
+        for (var k = before.length - 1; k >= 0; k--) {
+          var m = before[k], oa = outcome(m, a.id), ob = outcome(m, b.id);
+          if (!oa || !ob) continue;
+          if (oa === "W" && ob === "W" && m.teams && m.teams[a.id] && m.teams[a.id] === m.teams[b.id]) n++; else break;
+        }
+        if (n >= 3) pn[a.id + "|" + b.id] = n;
+      }
+      var link = function (x, y) { return pn[x + "|" + y] || pn[y + "|" + x] || 0; };
+      var pairs = Object.keys(pn).map(function (k) { var p = k.split("|"); return { a: p[0], b: p[1], n: pn[k] }; })
+        .sort(function (p, q) { return q.n - p.n; });
+      var used = {}, groups = [];
+      pairs.forEach(function (p) {
+        if (used[p.a] || used[p.b]) return;
+        var ids = [p.a, p.b], mn = p.n;
+        winners.forEach(function (z) {
+          if (used[z.id] || ids.indexOf(z.id) >= 0) return;
+          if (ids.every(function (id) { return link(id, z.id) >= 3; })) { ids.push(z.id); }
+        });
+        ids.forEach(function (id) { used[id] = 1; });
+        for (var u = 0; u < ids.length; u++) for (var v = u + 1; v < ids.length; v++) mn = Math.min(mn, link(ids[u], ids[v]));
+        groups.push({ ids: ids, n: mn });
+      });
+      groups.slice(0, 2).forEach(function (g) {
+        var names = g.ids.map(function (id) { return nameOf(id); }).sort(function (x, y) { return String(x).localeCompare(String(y), "ko"); });
+        var txt = names.length > 4 ? names.slice(0, 4).join("·") + " 외 " + (names.length - 4) + "명" : names.join("·");
+        out.push("🤝 " + txt + " 같은 팀 " + g.n + "연승");
+      });
+    }
+    return out;
+  }
+  function nameOf(id) { var m = S.members.filter(function (x) { return x.id === id; })[0]; return m ? (m.name || "") : ""; }
+  /* 카톡 글에 넣을 덩어리: 해당하는 기록이 없으면 빈 글 */
+  function highlightText(date) {
+    var ls = [];
+    try { ls = highlightLines(date); } catch (e) { ls = []; }
+    return ls.length ? "📣 오늘의 기록\n" + ls.join("\n") + "\n\n" : "";
+  }
   function matchSummary(m) {
     var w = 0, l = 0, d = 0, att = 0, tw = {};
     if (m.outcomes) {
@@ -1195,7 +1286,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
     });
     return "⚽ " + (S.rules.name || DEFAULT_RULES.name) + " " + fmtDate(last.date) + " 결과\n" +
       sm.line + " · " + sm.att + "명 참석\n\n" +
-      "🏆 승점 순위 TOP 7\n" + top.join("\n") + "\n\n" +
+      "🏆 승점 순위 TOP 7\n" + top.join("\n") + "\n\n" + highlightText(last.date) +
       "📱 전체 기록 보기\n" + siteUrl();
   }
   function syncShare() {
@@ -1376,7 +1467,7 @@ select.vsel { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0.
           if (top.length && c.ms.length) {
             head = "⚽ " + club + " " + fmtDate(p.date) + " 결과가 업데이트됐어요!";
             var sm = m ? matchSummary(m) : null;
-            rankPart = (sm ? sm.line + " · " + sm.att + "명 참석\n" : "") + "\n<승점 순위 TOP 7>\n" + top.join("\n") + "\n\n";
+            rankPart = (sm ? sm.line + " · " + sm.att + "명 참석\n" : "") + "\n<승점 순위 TOP 7>\n" + top.join("\n") + "\n\n" + (m ? highlightText(m.date) : "");
           }
         }
       } catch (e) { rankPart = ""; head = "🗳️ " + club + " " + fmtDate(p.date) + " MOM 투표"; }
